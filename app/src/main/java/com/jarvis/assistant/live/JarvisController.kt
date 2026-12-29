@@ -9,6 +9,7 @@ import com.jarvis.assistant.audio.MicRecorder
 import com.jarvis.assistant.audio.PcmPlayer
 import com.jarvis.assistant.data.JarvisPreferences
 import com.jarvis.assistant.service.JarvisForegroundService
+import com.jarvis.assistant.service.JarvisOverlayManager
 import com.jarvis.assistant.tools.ToolDeclarations
 import com.jarvis.assistant.tools.ToolDispatcher
 import com.jarvis.assistant.ui.orb.OrbState
