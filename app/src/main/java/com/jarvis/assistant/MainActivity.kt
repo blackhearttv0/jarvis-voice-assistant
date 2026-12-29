@@ -139,6 +139,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        controller.setAppInBackground(false)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        controller.setAppInBackground(true)
+    }
+
     override fun onDestroy() {
         controller.endLiveSession(restartWake = false)
         super.onDestroy()

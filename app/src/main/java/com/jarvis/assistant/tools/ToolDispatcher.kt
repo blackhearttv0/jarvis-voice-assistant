@@ -107,6 +107,8 @@ class ToolDispatcher(
             }
             "tap_at" -> handleTapAt(args)
             "download_file" -> handleDownloadFile(args)
+            "record_video" -> handleCameraIntent(android.provider.MediaStore.INTENT_ACTION_VIDEO_CAMERA)
+            "take_photo" -> handleCameraIntent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
             "task_done" -> {
                 val summary = args.get("summary")?.asString ?: ""
                 onTaskDone(summary)
@@ -190,13 +192,26 @@ class ToolDispatcher(
         if (BlockedApps.isBlockedApp(snap.packageName)) return@withContext err("blocked_app")
 
         val dir = (args.get("direction")?.asString ?: "down").lowercase()
-        val action = if (dir == "up" || dir == "left") {
-            AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
-        } else {
-            AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+        val dm = context.resources.displayMetrics
+        val cx = dm.widthPixels * 0.5f
+        val cy = dm.heightPixels * 0.5f
+        val dy = dm.heightPixels * 0.28f
+        val dx = dm.widthPixels * 0.30f
+
+        val ok = when (dir) {
+            "up" -> svc.swipe(cx, cy - dy * 0.5f, cx, cy + dy)
+            "left" -> svc.swipe(cx - dx * 0.5f, cy, cx + dx, cy)
+            "right" -> svc.swipe(cx + dx * 0.5f, cy, cx - dx, cy)
+            else -> svc.swipe(cx, cy + dy, cx, cy - dy * 0.5f)
         }
-        val scrollable = svc.rootInActiveWindow?.let { findScrollable(it) }
-        scrollable?.performAction(action)
+        if (!ok) {
+            val action = if (dir == "up" || dir == "left") {
+                AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+            } else {
+                AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+            }
+            svc.rootInActiveWindow?.let { findScrollable(it) }?.performAction(action)
+        }
         kotlinx.coroutines.delay(350)
         captureAndReturn(prevSig = snap.signature)
     }
@@ -348,8 +363,23 @@ class ToolDispatcher(
         captureAndReturn(prevSig = lastSnapshot?.signature)
     }
 
+    private fun handleCameraIntent(action: String): JsonObject {
+        return try {
+            val intent = Intent(action).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            okJson("camera" to action)
+        } catch (_: Exception) {
+            err("camera_unavailable")
+        }
+    }
+
     private fun handleDownloadFile(args: JsonObject): JsonObject {
-        val url = args.get("url")?.asString ?: return err("missing_url")
+        val url = args.get("url")?.asString?.trim() ?: return err("missing_url")
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            return err("invalid_url")
+        }
         val filename = args.get("filename")?.asString?.takeIf { it.isNotBlank() }
             ?: Uri.parse(url).lastPathSegment?.takeIf { it.isNotBlank() }
             ?: "jarvis_download"
@@ -357,6 +387,9 @@ class ToolDispatcher(
             val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
             val req = android.app.DownloadManager.Request(Uri.parse(url))
                 .setTitle(filename)
+                .addRequestHeader("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36")
+                .setAllowedOverMetered(true)
+                .setAllowedOverRoaming(true)
                 .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, filename)
             val id = dm.enqueue(req)

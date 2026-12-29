@@ -68,6 +68,25 @@ class JarvisAccessibilityService : AccessibilityService() {
         }
     }
 
+    suspend fun swipe(startX: Float, startY: Float, endX: Float, endY: Float, durationMs: Long = 280L): Boolean =
+        suspendCancellableCoroutine { cont ->
+            val path = Path().apply {
+                moveTo(startX, startY)
+                lineTo(endX, endY)
+            }
+            val stroke = GestureDescription.StrokeDescription(path, 0L, durationMs)
+            val gesture = GestureDescription.Builder().addStroke(stroke).build()
+            val dispatched = dispatchGesture(gesture, object : GestureResultCallback() {
+                override fun onCompleted(gestureDescription: GestureDescription?) {
+                    if (cont.isActive) cont.resume(true)
+                }
+                override fun onCancelled(gestureDescription: GestureDescription?) {
+                    if (cont.isActive) cont.resume(false)
+                }
+            }, handler)
+            if (!dispatched && cont.isActive) cont.resume(false)
+        }
+
     suspend fun takeScreenshotJpeg(): ByteArray? = suspendCancellableCoroutine { cont ->
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             if (cont.isActive) cont.resume(null)
@@ -92,13 +111,13 @@ class JarvisAccessibilityService : AccessibilityService() {
                         hwBitmap.recycle()
                         val scaled = Bitmap.createScaledBitmap(
                             swBitmap,
-                            (swBitmap.width * 0.5f).toInt().coerceAtLeast(360),
-                            (swBitmap.height * 0.5f).toInt().coerceAtLeast(640),
+                            (swBitmap.width * 0.75f).toInt().coerceAtLeast(540),
+                            (swBitmap.height * 0.75f).toInt().coerceAtLeast(960),
                             true
                         )
                         if (scaled != swBitmap) swBitmap.recycle()
                         val out = ByteArrayOutputStream()
-                        scaled.compress(Bitmap.CompressFormat.JPEG, 70, out)
+                        scaled.compress(Bitmap.CompressFormat.JPEG, 80, out)
                         scaled.recycle()
                         if (cont.isActive) cont.resume(out.toByteArray())
                     } catch (_: Exception) {

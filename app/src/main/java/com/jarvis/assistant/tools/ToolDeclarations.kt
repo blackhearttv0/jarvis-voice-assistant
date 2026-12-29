@@ -78,6 +78,8 @@ object ToolDeclarations {
                 "url" to "string",
                 "filename" to "string"
             ), listOf("url")))
+            add(fn("record_video", "Open camera in video recording mode."))
+            add(fn("take_photo", "Open camera to take a photo."))
         }
     }
 

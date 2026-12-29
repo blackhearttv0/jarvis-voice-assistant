@@ -53,6 +53,7 @@ class JarvisController(
     private var micRecorder: MicRecorder? = null
     private var pcmPlayer: PcmPlayer? = null
     private var audioRouter: AudioSessionRouter? = null
+    private val overlayManager = JarvisOverlayManager(context)
     private var inactivityJob: Job? = null
     private var errorResetJob: Job? = null
     private var retryCount = 0
@@ -98,6 +99,14 @@ class JarvisController(
         val next = !_isMicMuted.value
         _isMicMuted.value = next
         micRecorder?.isMuted = next
+    }
+
+    fun setAppInBackground(inBackground: Boolean) {
+        if (inBackground && sessionActive) {
+            overlayManager.show(_statusText.value)
+        } else {
+            overlayManager.hide()
+        }
     }
 
     fun refreshKeyStatus() {
@@ -328,6 +337,7 @@ class JarvisController(
         pcmPlayer = null
         audioRouter?.stopSession()
         audioRouter = null
+        overlayManager.hide()
         _audioLevel.value = 0f
         _orbState.value = OrbState.STANDBY
         if (errorResetJob?.isActive != true) {
