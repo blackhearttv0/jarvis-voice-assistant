@@ -83,11 +83,11 @@ fun VisualExplainerPanel(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 if (data.imageUrl != null) {
-                    var bmp by androidx.compose.runtime.remember(data.imageUrl) {
+                    val bmpState = androidx.compose.runtime.remember(data.imageUrl) {
                         androidx.compose.runtime.mutableStateOf<android.graphics.Bitmap?>(null)
                     }
                     androidx.compose.runtime.LaunchedEffect(data.imageUrl) {
-                        bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        bmpState.value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                             try {
                                 java.net.URL(data.imageUrl).openStream().use {
                                     android.graphics.BitmapFactory.decodeStream(it)
@@ -97,7 +97,8 @@ fun VisualExplainerPanel(
                             }
                         }
                     }
-                    bmp?.let { loaded ->
+                    val loaded = bmpState.value
+                    if (loaded != null) {
                         androidx.compose.foundation.Image(
                             bitmap = loaded.asImageBitmap(),
                             contentDescription = data.title,

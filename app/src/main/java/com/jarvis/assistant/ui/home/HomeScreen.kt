@@ -56,7 +56,7 @@ fun HomeScreen(
 
     androidx.compose.runtime.LaunchedEffect(Unit) {
         while (true) {
-            val timeStr = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date())
+            val timeStr = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.US).format(java.util.Date())
             val stat = android.os.StatFs(android.os.Environment.getDataDirectory().path)
             val freeGb = stat.availableBytes / (1024.0 * 1024.0 * 1024.0)
             val bmIntent = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
