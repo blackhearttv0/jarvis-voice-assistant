@@ -72,6 +72,10 @@ class JarvisPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_BOSS_ONLY, false)
         set(value) = prefs.edit().putBoolean(KEY_BOSS_ONLY, value).apply()
 
+    var customSkills: String
+        get() = prefs.getString(KEY_CUSTOM_SKILLS, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_CUSTOM_SKILLS, value.trim()).apply()
+
     fun hasApiKey(): Boolean = apiKey.isNotBlank()
 
     fun maskedApiKey(): String {
@@ -91,5 +95,6 @@ class JarvisPreferences(context: Context) {
         private const val KEY_BOSS_PITCH = "boss_voice_pitch_hz"
         private const val KEY_BOSS_ZCR = "boss_voice_zcr"
         private const val KEY_BOSS_ONLY = "boss_only_mode"
+        private const val KEY_CUSTOM_SKILLS = "custom_skills"
     }
 }

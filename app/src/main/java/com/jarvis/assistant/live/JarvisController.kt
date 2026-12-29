@@ -25,10 +25,23 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.vosk.Model
 
-class JarvisController(
+class JarvisController private constructor(
     private val context: Context,
     private val prefs: JarvisPreferences
 ) {
+    companion object {
+        @Volatile
+        private var INSTANCE: JarvisController? = null
+
+        fun getInstance(context: Context): JarvisController {
+            return INSTANCE ?: synchronized(this) {
+                INSTANCE ?: JarvisController(
+                    context.applicationContext,
+                    JarvisPreferences(context.applicationContext)
+                ).also { INSTANCE = it }
+            }
+        }
+    }
     private val scope = CoroutineScope(Dispatchers.Main)
 
     private val _orbState = MutableStateFlow(OrbState.STANDBY)
@@ -187,7 +200,7 @@ class JarvisController(
         val client = GeminiLiveClient(
             apiKey = prefs.apiKey,
             voiceName = prefs.voiceName,
-            systemInstruction = PromptBuilder.build(prefs.userName, prefs.language),
+            systemInstruction = PromptBuilder.build(prefs.userName, prefs.language, prefs.customSkills),
             toolDeclarations = ToolDeclarations.buildAll(),
             listener = object : GeminiLiveClient.Listener {
                 override fun onSetupComplete() {

@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         prefs = JarvisPreferences(this)
-        controller = JarvisController(this, prefs)
+        controller = JarvisController.getInstance(this)
 
         requestNeededPermissions()
         promptBatteryExemptionOnce()
@@ -150,7 +150,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        controller.endLiveSession(restartWake = false)
         super.onDestroy()
     }
 }

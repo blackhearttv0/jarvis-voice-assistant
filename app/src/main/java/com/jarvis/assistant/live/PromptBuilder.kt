@@ -85,13 +85,14 @@ HONESTY ABOUT LIMITS
 - Some apps block automation. If one does, say so and suggest the user do that step.
 """.trimIndent()
 
-    fun build(userName: String, language: String): String {
+    fun build(userName: String, language: String, customSkills: String = ""): String {
         val dateTime = SimpleDateFormat("EEEE, yyyy-MM-dd HH:mm", Locale.US).format(Date())
         val nameVal = userName.ifBlank { "(not set)" }
         val langVal = language.ifBlank { "auto" }
-        return RAW_PROMPT
+        val base = RAW_PROMPT
             .replace("{{DATE_TIME}}", dateTime)
             .replace("{{USER_NAME}}", nameVal)
             .replace("{{LANGUAGE}}", langVal)
+        return if (customSkills.isBlank()) base else "$base\n\nCUSTOM SKILLS\n$customSkills"
     }
 }

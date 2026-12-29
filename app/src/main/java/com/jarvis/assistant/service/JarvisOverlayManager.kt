@@ -10,17 +10,19 @@ import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.WindowManager
+import android.widget.LinearLayout
 import android.widget.TextView
 import com.jarvis.assistant.MainActivity
 
 class JarvisOverlayManager(private val context: Context) {
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    private var pillView: TextView? = null
+    private var containerView: LinearLayout? = null
+    private var statusView: TextView? = null
 
-    fun show(status: String) {
+    fun show(status: String, onStopClick: (() -> Unit)? = null) {
         if (!Settings.canDrawOverlays(context)) return
-        if (pillView != null) {
-            pillView?.text = "●  jarvis · $status"
+        if (containerView != null) {
+            statusView?.text = "●  jarvis · $status"
             return
         }
 
@@ -34,13 +36,18 @@ class JarvisOverlayManager(private val context: Context) {
             setStroke(dp(1f), Color.parseColor("#333333"))
         }
 
-        val tv = TextView(context).apply {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = bg
+            setPadding(dp(14f), dp(7f), dp(14f), dp(7f))
+        }
+
+        val tvStatus = TextView(context).apply {
             text = "●  jarvis · $status"
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             typeface = android.graphics.Typeface.MONOSPACE
-            background = bg
-            setPadding(dp(16f), dp(8f), dp(16f), dp(8f))
             setOnClickListener {
                 val intent = Intent(context, MainActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -48,6 +55,34 @@ class JarvisOverlayManager(private val context: Context) {
                 context.startActivity(intent)
             }
         }
+
+        val tvGear = TextView(context).apply {
+            text = "  ⚙"
+            setTextColor(Color.parseColor("#AAAAAA"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setPadding(dp(8f), 0, dp(4f), 0)
+            setOnClickListener {
+                val intent = Intent(context, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                }
+                context.startActivity(intent)
+            }
+        }
+
+        val tvStop = TextView(context).apply {
+            text = "  ✕"
+            setTextColor(Color.parseColor("#808080"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setPadding(dp(6f), 0, 0, 0)
+            setOnClickListener {
+                onStopClick?.invoke()
+                hide()
+            }
+        }
+
+        row.addView(tvStatus)
+        row.addView(tvGear)
+        row.addView(tvStop)
 
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -68,18 +103,20 @@ class JarvisOverlayManager(private val context: Context) {
         }
 
         try {
-            windowManager.addView(tv, params)
-            pillView = tv
+            windowManager.addView(row, params)
+            containerView = row
+            statusView = tvStatus
         } catch (_: Exception) {
         }
     }
 
     fun hide() {
-        val v = pillView ?: return
+        val v = containerView ?: return
         try {
             windowManager.removeView(v)
         } catch (_: Exception) {
         }
-        pillView = null
+        containerView = null
+        statusView = null
     }
 }

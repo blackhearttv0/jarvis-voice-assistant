@@ -47,10 +47,25 @@ fun HomeScreen(
     onOpenSettings: () -> Unit
 ) {
     val colors = LocalJarvisColors.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     var showDebug by remember { mutableStateOf(false) }
     var debugState by remember { mutableStateOf<OrbState?>(null) }
     var debugAudio by remember { mutableFloatStateOf(0.4f) }
     var pulseEnabled by remember { mutableStateOf(true) }
+    var telemetry by remember { mutableStateOf("") }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            val timeStr = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date())
+            val stat = android.os.StatFs(android.os.Environment.getDataDirectory().path)
+            val freeGb = stat.availableBytes / (1024.0 * 1024.0 * 1024.0)
+            val bmIntent = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+            val tempTenths = bmIntent?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
+            val tempC = tempTenths / 10.0
+            telemetry = String.format(java.util.Locale.US, "%s · %.1fgb · %.1f°c", timeStr, freeGb, tempC)
+            kotlinx.coroutines.delay(10_000L)
+        }
+    }
 
     val effectiveState = debugState ?: orbState
     val effectiveAudio = if (debugState != null) debugAudio else audioLevel
@@ -61,6 +76,15 @@ fun HomeScreen(
             .background(colors.background)
             .systemBarsPadding()
     ) {
+        Text(
+            text = telemetry,
+            style = JarvisTypography.captionMono,
+            color = colors.secondary,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(horizontal = 24.dp, vertical = 20.dp)
+        )
+
         Text(
             text = "settings",
             style = JarvisTypography.statusMono,
