@@ -65,9 +65,10 @@ object ToolDeclarations {
             add(fn("task_done", "Mark the current task as done.", props(
                 "summary" to "string"
             ), listOf("summary")))
-            add(fn("show_visual", "Show a clean visual explanation card with diagram on screen.", props(
+            add(fn("show_visual", "Show a visual explanation card with a real image and points on screen.", props(
                 "title" to "string",
                 "points" to "string",
+                "image_url" to "string",
                 "diagram_type" to "string"
             ), listOf("title", "points")))
             add(fn("tap_at", "Tap exact screen coordinates (x, y) when an icon has no label.", props(

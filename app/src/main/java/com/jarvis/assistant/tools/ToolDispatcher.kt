@@ -100,9 +100,10 @@ class ToolDispatcher(
             "show_visual" -> {
                 val title = args.get("title")?.asString ?: "jarvis"
                 val pointsRaw = args.get("points")?.asString ?: ""
+                val imageUrl = args.get("image_url")?.asString?.trim()?.takeIf { it.startsWith("http") }
                 val diagramType = args.get("diagram_type")?.asString ?: "flow"
                 val bullets = pointsRaw.split("|", "\n").map { it.trim() }.filter { it.isNotEmpty() }
-                onShowVisual(VisualCardData(title = title, bullets = bullets, diagramType = diagramType))
+                onShowVisual(VisualCardData(title = title, bullets = bullets, imageUrl = imageUrl, diagramType = diagramType))
                 okJson("shown" to true)
             }
             "tap_at" -> handleTapAt(args)

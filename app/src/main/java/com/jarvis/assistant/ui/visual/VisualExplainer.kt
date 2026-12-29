@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.jarvis.assistant.ui.theme.JarvisTypography
@@ -29,6 +30,7 @@ import com.jarvis.assistant.ui.theme.LocalJarvisColors
 data class VisualCardData(
     val title: String,
     val bullets: List<String>,
+    val imageUrl: String? = null,
     val diagramType: String = "flow"
 )
 
@@ -79,6 +81,35 @@ fun VisualExplainerPanel(
                         .background(colors.hairline)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
+
+                if (data.imageUrl != null) {
+                    var bmp by androidx.compose.runtime.remember(data.imageUrl) {
+                        androidx.compose.runtime.mutableStateOf<android.graphics.Bitmap?>(null)
+                    }
+                    androidx.compose.runtime.LaunchedEffect(data.imageUrl) {
+                        bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            try {
+                                java.net.URL(data.imageUrl).openStream().use {
+                                    android.graphics.BitmapFactory.decodeStream(it)
+                                }
+                            } catch (_: Exception) {
+                                null
+                            }
+                        }
+                    }
+                    bmp?.let { loaded ->
+                        androidx.compose.foundation.Image(
+                            bitmap = loaded.asImageBitmap(),
+                            contentDescription = data.title,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(150.dp)
+                                .border(1.dp, colors.hairline)
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
+                }
 
                 // Monochrome visual diagram representing the steps/flow
                 val nodeCount = data.bullets.size.coerceIn(2, 4)
