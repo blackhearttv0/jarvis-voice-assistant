@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Jarvis</string>
+    <string name="accessibility_service_label">Jarvis</string>
+    <string name="accessibility_service_description">Allows Jarvis to inspect the screen and perform taps, typing, scrolling, and navigation when you ask.</string>
+</resources>
