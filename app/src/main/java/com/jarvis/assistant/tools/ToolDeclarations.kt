@@ -65,10 +65,19 @@ object ToolDeclarations {
             add(fn("task_done", "Mark the current task as done.", props(
                 "summary" to "string"
             ), listOf("summary")))
-            add(fn("show_visual", "Show a clean visual explanation card on screen.", props(
+            add(fn("show_visual", "Show a clean visual explanation card with diagram on screen.", props(
                 "title" to "string",
-                "points" to "string"
+                "points" to "string",
+                "diagram_type" to "string"
             ), listOf("title", "points")))
+            add(fn("tap_at", "Tap exact screen coordinates (x, y) when an icon has no label.", props(
+                "x" to "integer",
+                "y" to "integer"
+            ), listOf("x", "y")))
+            add(fn("download_file", "Download a file from a URL to the Downloads folder.", props(
+                "url" to "string",
+                "filename" to "string"
+            ), listOf("url")))
         }
     }
 

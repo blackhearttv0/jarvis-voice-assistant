@@ -44,6 +44,9 @@ class JarvisController(
     private val _visualCard = MutableStateFlow<VisualCardData?>(null)
     val visualCard: StateFlow<VisualCardData?> = _visualCard
 
+    private val _isMicMuted = MutableStateFlow(false)
+    val isMicMuted: StateFlow<Boolean> = _isMicMuted
+
     private var voskModel: Model? = null
     private var wakeEngine: WakeWordEngine? = null
     private var liveClient: GeminiLiveClient? = null
@@ -72,6 +75,9 @@ class JarvisController(
         onShowVisual = { card ->
             _visualCard.value = card
         },
+        onScreenImage = { jpeg ->
+            liveClient?.sendImageFrame(jpeg)
+        },
         onTaskDone = { _ ->
             JarvisForegroundService.start(context, "listening for hey jarvis", showStop = false)
         }
@@ -86,6 +92,12 @@ class JarvisController(
 
     fun dismissVisual() {
         _visualCard.value = null
+    }
+
+    fun toggleMicMute() {
+        val next = !_isMicMuted.value
+        _isMicMuted.value = next
+        micRecorder?.isMuted = next
     }
 
     fun refreshKeyStatus() {

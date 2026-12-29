@@ -23,6 +23,7 @@ class ToolDispatcher(
     private val context: Context,
     private val onSetVoice: (String) -> Unit,
     private val onShowVisual: (VisualCardData) -> Unit,
+    private val onScreenImage: (ByteArray) -> Unit,
     private val onTaskDone: (String) -> Unit
 ) {
     data class AuditEntry(val timestamp: Long, val tool: String, val ok: Boolean)
@@ -99,10 +100,13 @@ class ToolDispatcher(
             "show_visual" -> {
                 val title = args.get("title")?.asString ?: "jarvis"
                 val pointsRaw = args.get("points")?.asString ?: ""
+                val diagramType = args.get("diagram_type")?.asString ?: "flow"
                 val bullets = pointsRaw.split("|", "\n").map { it.trim() }.filter { it.isNotEmpty() }
-                onShowVisual(VisualCardData(title = title, bullets = bullets))
+                onShowVisual(VisualCardData(title = title, bullets = bullets, diagramType = diagramType))
                 okJson("shown" to true)
             }
+            "tap_at" -> handleTapAt(args)
+            "download_file" -> handleDownloadFile(args)
             "task_done" -> {
                 val summary = args.get("summary")?.asString ?: ""
                 onTaskDone(summary)
@@ -118,6 +122,7 @@ class ToolDispatcher(
         if (!snap.ok) return@withContext err(snap.error ?: "no_window")
         if (BlockedApps.isBlockedApp(snap.packageName)) return@withContext err("blocked_app")
         lastSnapshot = snap
+        svc.takeScreenshotJpeg()?.let { jpeg -> onScreenImage(jpeg) }
         JsonObject().apply {
             addProperty("ok", true)
             addProperty("screen_changed", prevSig == null || prevSig != snap.signature)
@@ -330,6 +335,34 @@ class ToolDispatcher(
             okJson("calling" to name)
         } catch (_: Exception) {
             err("call_failed")
+        }
+    }
+
+    private suspend fun handleTapAt(args: JsonObject): JsonObject = withContext(Dispatchers.Main) {
+        val svc = JarvisAccessibilityService.instance ?: return@withContext err("accessibility_off")
+        val x = args.get("x")?.asFloat ?: return@withContext err("missing_x")
+        val y = args.get("y")?.asFloat ?: return@withContext err("missing_y")
+        val ok = svc.tapAt(x, y)
+        if (!ok) return@withContext err("tap_failed")
+        kotlinx.coroutines.delay(350)
+        captureAndReturn(prevSig = lastSnapshot?.signature)
+    }
+
+    private fun handleDownloadFile(args: JsonObject): JsonObject {
+        val url = args.get("url")?.asString ?: return err("missing_url")
+        val filename = args.get("filename")?.asString?.takeIf { it.isNotBlank() }
+            ?: Uri.parse(url).lastPathSegment?.takeIf { it.isNotBlank() }
+            ?: "jarvis_download"
+        return try {
+            val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+            val req = android.app.DownloadManager.Request(Uri.parse(url))
+                .setTitle(filename)
+                .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, filename)
+            val id = dm.enqueue(req)
+            okJson("download_id" to id)
+        } catch (_: Exception) {
+            err("download_failed")
         }
     }
 

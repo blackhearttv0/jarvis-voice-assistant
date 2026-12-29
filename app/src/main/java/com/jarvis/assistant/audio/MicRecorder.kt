@@ -17,6 +17,9 @@ class MicRecorder(
 ) {
     @Volatile
     private var running = false
+
+    @Volatile
+    var isMuted = false
     private var recordThread: Thread? = null
     private var audioRecord: AudioRecord? = null
     private var aec: AcousticEchoCanceler? = null
@@ -93,7 +96,7 @@ class MicRecorder(
                             onBossSample.invoke(bossBuf)
                         }
                     }
-                    if (System.currentTimeMillis() >= muteUntilMs) {
+                    if (!isMuted && System.currentTimeMillis() >= muteUntilMs) {
                         onPcmChunk(buffer.copyOf(read), level)
                     }
                 }

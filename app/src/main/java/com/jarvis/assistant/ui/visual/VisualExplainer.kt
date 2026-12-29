@@ -3,6 +3,7 @@ package com.jarvis.assistant.ui.visual
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,13 +19,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.jarvis.assistant.ui.theme.JarvisTypography
 import com.jarvis.assistant.ui.theme.LocalJarvisColors
 
 data class VisualCardData(
     val title: String,
-    val bullets: List<String>
+    val bullets: List<String>,
+    val diagramType: String = "flow"
 )
 
 @Composable
@@ -73,7 +78,40 @@ fun VisualExplainerPanel(
                         .height(1.dp)
                         .background(colors.hairline)
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Monochrome visual diagram representing the steps/flow
+                val nodeCount = data.bullets.size.coerceIn(2, 4)
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                ) {
+                    val stepW = size.width / nodeCount
+                    val cy = size.height / 2f
+                    val boxW = (stepW * 0.62f).coerceAtMost(72f)
+                    val boxH = 26f
+                    for (i in 0 until nodeCount) {
+                        val cx = stepW * i + stepW / 2f
+                        drawRect(
+                            color = colors.foreground,
+                            topLeft = Offset(cx - boxW / 2f, cy - boxH / 2f),
+                            size = Size(boxW, boxH),
+                            style = Stroke(width = 2f)
+                        )
+                        if (i < nodeCount - 1) {
+                            val nextCx = stepW * (i + 1) + stepW / 2f
+                            drawLine(
+                                color = colors.secondary,
+                                start = Offset(cx + boxW / 2f + 4f, cy),
+                                end = Offset(nextCx - boxW / 2f - 4f, cy),
+                                strokeWidth = 2f
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
                 data.bullets.forEachIndexed { idx, item ->
                     Row(
                         modifier = Modifier

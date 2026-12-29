@@ -129,6 +129,21 @@ class GeminiLiveClient(
         webSocket?.send(gson.toJson(payload))
     }
 
+    fun sendImageFrame(jpegBytes: ByteArray) {
+        val b64 = Base64.encodeToString(jpegBytes, Base64.NO_WRAP)
+        val payload = JsonObject().apply {
+            add("realtimeInput", JsonObject().apply {
+                add("mediaChunks", JsonArray().apply {
+                    add(JsonObject().apply {
+                        addProperty("mimeType", "image/jpeg")
+                        addProperty("data", b64)
+                    })
+                })
+            })
+        }
+        webSocket?.send(gson.toJson(payload))
+    }
+
     fun sendUserText(text: String) {
         val payload = JsonObject().apply {
             add("clientContent", JsonObject().apply {

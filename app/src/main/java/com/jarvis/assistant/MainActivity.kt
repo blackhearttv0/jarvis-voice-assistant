@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
             val orbState by controller.orbState.collectAsState()
             val audioLevel by controller.audioLevel.collectAsState()
             val statusText by controller.statusText.collectAsState()
+            val isMicMuted by controller.isMicMuted.collectAsState()
             val visualCard by controller.visualCard.collectAsState()
 
             WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -91,6 +92,8 @@ class MainActivity : ComponentActivity() {
                             orbState = orbState,
                             audioLevel = audioLevel,
                             statusText = statusText,
+                            isMicMuted = isMicMuted,
+                            onToggleMicMute = { controller.toggleMicMute() },
                             visualCard = visualCard,
                             onDismissVisual = { controller.dismissVisual() },
                             onOrbTap = { controller.onOrbTapped() },

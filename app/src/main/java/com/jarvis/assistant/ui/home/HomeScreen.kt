@@ -39,6 +39,8 @@ fun HomeScreen(
     orbState: OrbState,
     audioLevel: Float,
     statusText: String,
+    isMicMuted: Boolean,
+    onToggleMicMute: () -> Unit,
     visualCard: VisualCardData?,
     onDismissVisual: () -> Unit,
     onOrbTap: () -> Unit,
@@ -94,6 +96,15 @@ fun HomeScreen(
                     )
                 }
             )
+            if (orbState != OrbState.STANDBY) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = if (isMicMuted) "mic: muted" else "mic: on",
+                    style = JarvisTypography.captionMono,
+                    color = if (isMicMuted) colors.foreground else colors.secondary,
+                    modifier = Modifier.clickable { onToggleMicMute() }
+                )
+            }
         }
 
         VisualExplainerPanel(
