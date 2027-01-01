@@ -229,12 +229,24 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    DockItem("TALK") { onOrbTap() }
+                    DockItem("TALK") {
+                        com.jarvis.assistant.audio.ZyronSoundEngine.play(context, com.jarvis.assistant.audio.ZyronSoundEngine.Sfx.CORE_WAKE)
+                        onOrbTap()
+                    }
                     DockItem(if (isMicMuted) "UNMUTE" else "MUTE") {
+                        com.jarvis.assistant.audio.ZyronSoundEngine.play(
+                            context,
+                            if (isMicMuted) com.jarvis.assistant.audio.ZyronSoundEngine.Sfx.MIC_OPEN
+                            else com.jarvis.assistant.audio.ZyronSoundEngine.Sfx.MIC_CLOSE
+                        )
                         if (orbState != OrbState.STANDBY) onToggleMicMute() else onOrbTap()
                     }
-                    DockItem("SETTINGS") { onOpenSettings() }
+                    DockItem("SETTINGS") {
+                        com.jarvis.assistant.audio.ZyronSoundEngine.play(context, com.jarvis.assistant.audio.ZyronSoundEngine.Sfx.GLASS_TAP)
+                        onOpenSettings()
+                    }
                     DockItem("STOP") {
+                        com.jarvis.assistant.audio.ZyronSoundEngine.play(context, com.jarvis.assistant.audio.ZyronSoundEngine.Sfx.STOP_ABORT)
                         if (orbState != OrbState.STANDBY) onOrbTap()
                     }
                 }

@@ -163,22 +163,75 @@ fun ZyronReactorCore(
                 style = Stroke(width = 1.5.dp.toPx())
             )
 
-            // 4. Inner glossy dark glass lens
-            val lensR = rMax * 0.46f * (1f + smoothAudio * 0.06f)
+            // 4. Full 3D Convex Glass Bubble Core
+            val lensR = rMax * 0.48f * (1f + smoothAudio * 0.06f)
+
+            // 4a. Outer 3D drop depth shadow ring
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0xFF181A1E), Color(0xFF020203)),
-                    center = Offset(cx - lensR * 0.25f, cy - lensR * 0.25f),
-                    radius = lensR * 1.3f
+                    colors = listOf(Color.Black.copy(alpha = 0.85f), Color.Transparent),
+                    center = Offset(cx, cy),
+                    radius = lensR * 1.18f
+                ),
+                radius = lensR * 1.18f,
+                center = Offset(cx, cy)
+            )
+
+            // 4b. Deep convex dome
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0xFF1E2228), Color(0xFF08090B), Color(0xFF010101)),
+                    center = Offset(cx, cy + lensR * 0.14f),
+                    radius = lensR * 1.15f
                 ),
                 radius = lensR,
                 center = Offset(cx, cy)
             )
+
+            // 4c. Top-half glossy bubble crescent (signature 3D shine)
+            val crescentW = lensR * 1.48f
+            val crescentH = lensR * 0.78f
+            drawOval(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.62f), Color.White.copy(alpha = 0.04f)),
+                    startY = cy - lensR * 0.88f,
+                    endY = cy - lensR * 0.08f
+                ),
+                topLeft = Offset(cx - crescentW / 2f, cy - lensR * 0.88f),
+                size = Size(crescentW, crescentH)
+            )
+
+            // 4d. Secondary specular glint dot near upper-left (~220 deg)
             drawCircle(
-                color = ZyronColors.CHROME_MID.copy(alpha = 0.5f),
+                brush = Brush.radialGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.75f), Color.Transparent),
+                    center = Offset(cx - lensR * 0.42f, cy - lensR * 0.42f),
+                    radius = lensR * 0.18f
+                ),
+                radius = lensR * 0.18f,
+                center = Offset(cx - lensR * 0.42f, cy - lensR * 0.42f)
+            )
+
+            // 4e. Lower internal caustic bounce arc
+            drawArc(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.28f)),
+                    startY = cy + lensR * 0.3f,
+                    endY = cy + lensR * 0.95f
+                ),
+                startAngle = 25f,
+                sweepAngle = 130f,
+                useCenter = false,
+                topLeft = Offset(cx - lensR * 0.88f, cy - lensR * 0.88f),
+                size = Size(lensR * 1.76f, lensR * 1.76f),
+                style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
+            )
+
+            drawCircle(
+                color = ZyronColors.CHROME_MID.copy(alpha = 0.55f),
                 radius = lensR,
                 center = Offset(cx, cy),
-                style = Stroke(width = 1.2.dp.toPx())
+                style = Stroke(width = 1.4.dp.toPx())
             )
         }
 
