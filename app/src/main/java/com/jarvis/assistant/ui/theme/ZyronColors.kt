@@ -5,8 +5,8 @@ import androidx.compose.ui.graphics.Color
 object ZyronColors {
     val BG_VOID = Color(0xFF000000)
     val GLASS_BASE = Color(0xE00A0B0D)
-    val GLASS_TOP = Color(0xFF141619)
-    val GLASS_BOTTOM = Color(0xFF07080A)
+    val GLASS_TOP = Color(0x85141619)
+    val GLASS_BOTTOM = Color(0x5907080A)
     val GLASS_DEEP = Color(0xFF050506)
     val SPECULAR_STREAK = Color(0x1FCCCCCC)
     val CHROME_DARK = Color(0xFF2A2C30)

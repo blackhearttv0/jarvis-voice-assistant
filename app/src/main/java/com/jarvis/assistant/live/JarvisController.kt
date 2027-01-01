@@ -205,6 +205,7 @@ class JarvisController private constructor(
             toolDeclarations = ToolDeclarations.buildAll(),
             listener = object : GeminiLiveClient.Listener {
                 override fun onSetupComplete() {
+                    com.jarvis.assistant.audio.ZyronSoundEngine.play(context, com.jarvis.assistant.audio.ZyronSoundEngine.Sfx.VERIFIED)
                     scope.launch {
                         _orbState.value = OrbState.LISTENING
                         _statusText.value = "listening"
