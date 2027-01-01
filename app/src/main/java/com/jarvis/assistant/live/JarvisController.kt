@@ -94,6 +94,7 @@ class JarvisController private constructor(
             liveClient?.sendImageFrame(jpeg)
         },
         onTaskDone = { _ ->
+            ChimePlayer.playDone(context)
             JarvisForegroundService.start(context, "listening for hey jarvis", showStop = false)
         }
     )
@@ -181,7 +182,7 @@ class JarvisController private constructor(
         toolDispatcher.resetSession()
         _orbState.value = OrbState.THINKING
         _statusText.value = "connecting"
-        ChimePlayer.playConnectChime()
+        ChimePlayer.playWake(context)
         JarvisForegroundService.start(context, "jarvis live", showStop = true)
 
         val router = AudioSessionRouter(context).also { it.startSession() }
@@ -238,6 +239,7 @@ class JarvisController private constructor(
                 }
 
                 override fun onToolCall(id: String, name: String, args: JsonObject) {
+                    ChimePlayer.playAgent(context)
                     scope.launch(Dispatchers.IO) {
                         _orbState.value = OrbState.THINKING
                         _statusText.value = "thinking"
