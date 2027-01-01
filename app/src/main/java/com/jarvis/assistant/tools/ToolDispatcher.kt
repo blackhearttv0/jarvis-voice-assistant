@@ -110,6 +110,7 @@ class ToolDispatcher(
             "download_file" -> handleDownloadFile(args)
             "record_video" -> handleCameraIntent(android.provider.MediaStore.INTENT_ACTION_VIDEO_CAMERA)
             "take_photo" -> handleCameraIntent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+            "play_video" -> handlePlayVideo(args)
             "task_done" -> {
                 val summary = args.get("summary")?.asString ?: ""
                 onTaskDone(summary)
@@ -373,6 +374,20 @@ class ToolDispatcher(
             okJson("camera" to action)
         } catch (_: Exception) {
             err("camera_unavailable")
+        }
+    }
+
+    private fun handlePlayVideo(args: JsonObject): JsonObject {
+        val query = args.get("query")?.asString?.trim() ?: return err("missing_query")
+        val url = "https://www.youtube.com/results?search_query=" + Uri.encode(query)
+        return try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            okJson("playing" to query)
+        } catch (_: Exception) {
+            err("play_failed")
         }
     }
 

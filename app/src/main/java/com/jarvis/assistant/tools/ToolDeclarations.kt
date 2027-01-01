@@ -81,6 +81,9 @@ object ToolDeclarations {
             ), listOf("url")))
             add(fn("record_video", "Open camera in video recording mode."))
             add(fn("take_photo", "Open camera to take a photo."))
+            add(fn("play_video", "Search and play a video or song on YouTube or video player.", props(
+                "query" to "string"
+            ), listOf("query")))
         }
     }
 

@@ -1,8 +1,12 @@
 package com.jarvis.assistant.ui.home
 
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.os.Environment
+import android.os.StatFs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,25 +18,31 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.jarvis.assistant.ui.orb.FibonacciOrb
+import androidx.compose.ui.unit.sp
 import com.jarvis.assistant.ui.orb.OrbState
+import com.jarvis.assistant.ui.orb.ZyronReactorCore
+import com.jarvis.assistant.ui.theme.ChromeHudCard
 import com.jarvis.assistant.ui.theme.JarvisTypography
-import com.jarvis.assistant.ui.theme.LocalJarvisColors
+import com.jarvis.assistant.ui.theme.ZyronColors
 import com.jarvis.assistant.ui.visual.VisualCardData
 import com.jarvis.assistant.ui.visual.VisualExplainerPanel
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun HomeScreen(
@@ -46,88 +56,188 @@ fun HomeScreen(
     onOrbTap: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
-    val colors = LocalJarvisColors.current
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var showDebug by remember { mutableStateOf(false) }
-    var debugState by remember { mutableStateOf<OrbState?>(null) }
-    var debugAudio by remember { mutableFloatStateOf(0.4f) }
-    var pulseEnabled by remember { mutableStateOf(true) }
-    var telemetry by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    var clockText by remember { mutableStateOf("12:00 PM") }
+    var dateText by remember { mutableStateOf("") }
+    var freeGb by remember { mutableDoubleStateOf(0.0) }
+    var storageUsedRatio by remember { mutableDoubleStateOf(0.5) }
+    var tempC by remember { mutableDoubleStateOf(0.0) }
 
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    LaunchedEffect(Unit) {
         while (true) {
-            val timeStr = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.US).format(java.util.Date())
-            val stat = android.os.StatFs(android.os.Environment.getDataDirectory().path)
-            val freeGb = stat.availableBytes / (1024.0 * 1024.0 * 1024.0)
-            val bmIntent = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
-            val tempTenths = bmIntent?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
-            val tempC = tempTenths / 10.0
-            telemetry = String.format(java.util.Locale.US, "%s · %.1fgb · %.1f°c", timeStr, freeGb, tempC)
-            kotlinx.coroutines.delay(10_000L)
+            val now = Date()
+            clockText = SimpleDateFormat("hh:mm a", Locale.US).format(now)
+            dateText = SimpleDateFormat("EEEE, dd MMM", Locale.US).format(now)
+            val stat = StatFs(Environment.getDataDirectory().path)
+            val total = stat.totalBytes.toDouble().coerceAtLeast(1.0)
+            val avail = stat.availableBytes.toDouble()
+            freeGb = avail / (1024.0 * 1024.0 * 1024.0)
+            storageUsedRatio = ((total - avail) / total).coerceIn(0.05, 0.98)
+            val bmIntent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val tempTenths = bmIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
+            tempC = tempTenths / 10.0
+            delay(5_000L)
         }
     }
-
-    val effectiveState = debugState ?: orbState
-    val effectiveAudio = if (debugState != null) debugAudio else audioLevel
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(ZyronColors.BG_VOID)
             .systemBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Text(
-            text = telemetry,
-            style = JarvisTypography.captionMono,
-            color = colors.secondary,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(horizontal = 24.dp, vertical = 20.dp)
-        )
-
-        Text(
-            text = "settings",
-            style = JarvisTypography.statusMono,
-            color = colors.secondary,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(horizontal = 24.dp, vertical = 20.dp)
-                .clickable { onOpenSettings() }
-        )
-
         Column(
-            modifier = Modifier.align(Alignment.Center),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            FibonacciOrb(
-                state = effectiveState,
-                audioLevel = effectiveAudio,
-                pulseEnabled = pulseEnabled,
-                onTap = onOrbTap,
-                modifier = Modifier.size(280.dp)
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                text = if (debugState != null) effectiveState.name.lowercase() else statusText,
-                style = JarvisTypography.statusMono,
-                color = colors.secondary,
-                modifier = Modifier.pointerInput(Unit) {
-                    detectTapGestures(
-                        onLongPress = {
-                            showDebug = !showDebug
-                            if (!showDebug) debugState = null
-                        }
+            // 1. TOP CHROME FRAME RAIL
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ChromeHudCard(cutSize = 8.dp) {
+                    val micLabel = when {
+                        orbState == OrbState.STANDBY -> "MIC CLOSED"
+                        isMicMuted -> "MIC MUTED"
+                        else -> "MIC LIVE"
+                    }
+                    Text(
+                        text = micLabel,
+                        style = JarvisTypography.captionMono.copy(fontSize = 10.sp),
+                        color = if (orbState != OrbState.STANDBY && !isMicMuted) ZyronColors.CHROME_WHITE else ZyronColors.TEXT_SECONDARY,
+                        modifier = Modifier
+                            .clickable { if (orbState != OrbState.STANDBY) onToggleMicMute() else onOrbTap() }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
                     )
                 }
+
+                ChromeHudCard(cutSize = 12.dp) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "ZYRON",
+                            style = JarvisTypography.captionMono.copy(fontSize = 9.sp),
+                            color = ZyronColors.TEXT_SECONDARY
+                        )
+                        Text(
+                            text = clockText,
+                            style = JarvisTypography.titleLight.copy(fontSize = 18.sp),
+                            color = ZyronColors.TEXT_PRIMARY
+                        )
+                        Text(
+                            text = dateText,
+                            style = JarvisTypography.captionMono.copy(fontSize = 9.sp),
+                            color = ZyronColors.TEXT_SECONDARY
+                        )
+                    }
+                }
+
+                ChromeHudCard(cutSize = 8.dp) {
+                    Text(
+                        text = "GUARDIAN ON",
+                        style = JarvisTypography.captionMono.copy(fontSize = 10.sp),
+                        color = ZyronColors.TEXT_SECONDARY,
+                        modifier = Modifier
+                            .clickable { onOpenSettings() }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
+            // 2. CENTERPIECE REACTOR CORE
+            ZyronReactorCore(
+                state = orbState,
+                audioLevel = audioLevel,
+                onTap = onOrbTap,
+                modifier = Modifier.size(250.dp)
             )
-            if (orbState != OrbState.STANDBY) {
-                Spacer(modifier = Modifier.height(14.dp))
-                Text(
-                    text = if (isMicMuted) "mic: muted" else "mic: on",
-                    style = JarvisTypography.captionMono,
-                    color = if (isMicMuted) colors.foreground else colors.secondary,
-                    modifier = Modifier.clickable { onToggleMicMute() }
-                )
+
+            // 3. TWO-COLUMN SHINY GLASS CARD ROW
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ChromeHudCard(
+                    cutSize = 12.dp,
+                    showHatchNotch = true,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = "SYSTEM STATUS",
+                            style = JarvisTypography.captionMono.copy(fontSize = 10.sp),
+                            color = ZyronColors.TEXT_SECONDARY
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = String.format(Locale.US, "STORAGE  %.1f GB FREE", freeGb),
+                            style = JarvisTypography.captionMono.copy(fontSize = 10.sp),
+                            color = ZyronColors.TEXT_PRIMARY
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        SegmentedBlockBar(ratio = storageUsedRatio.toFloat())
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = String.format(Locale.US, "TEMP  %.1f°C", tempC),
+                            style = JarvisTypography.captionMono.copy(fontSize = 10.sp),
+                            color = ZyronColors.TEXT_PRIMARY
+                        )
+                    }
+                }
+
+                ChromeHudCard(
+                    cutSize = 12.dp,
+                    showHatchNotch = true,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = "VOICE CORE",
+                            style = JarvisTypography.captionMono.copy(fontSize = 10.sp),
+                            color = ZyronColors.TEXT_SECONDARY
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = statusText.uppercase(),
+                            style = JarvisTypography.captionMono.copy(fontSize = 10.sp),
+                            color = ZyronColors.TEXT_PRIMARY
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = if (orbState == OrbState.STANDBY) "TAP CORE TO TALK" else if (isMicMuted) "MIC: MUTED" else "MIC: ACTIVE",
+                            style = JarvisTypography.captionMono.copy(fontSize = 9.sp),
+                            color = ZyronColors.TEXT_SECONDARY
+                        )
+                    }
+                }
+            }
+
+            // 4. BOTTOM CHROME DOCK BAR
+            ChromeHudCard(
+                cutSize = 14.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    DockItem("TALK") { onOrbTap() }
+                    DockItem(if (isMicMuted) "UNMUTE" else "MUTE") {
+                        if (orbState != OrbState.STANDBY) onToggleMicMute() else onOrbTap()
+                    }
+                    DockItem("SETTINGS") { onOpenSettings() }
+                    DockItem("STOP") {
+                        if (orbState != OrbState.STANDBY) onOrbTap()
+                    }
+                }
             }
         }
 
@@ -136,46 +246,34 @@ fun HomeScreen(
             onDismiss = onDismissVisual,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 28.dp)
+                .padding(bottom = 64.dp)
         )
+    }
+}
 
-        if (showDebug) {
-            Column(
+@Composable
+private fun DockItem(label: String, onClick: () -> Unit) {
+    Text(
+        text = label,
+        style = JarvisTypography.captionMono.copy(fontSize = 11.sp),
+        color = ZyronColors.TEXT_PRIMARY,
+        modifier = Modifier.clickable { onClick() }
+    )
+}
+
+@Composable
+private fun SegmentedBlockBar(ratio: Float, blocks: Int = 12) {
+    val filled = (ratio * blocks).toInt().coerceIn(1, blocks)
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        for (i in 0 until blocks) {
+            Box(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(colors.background)
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    OrbState.entries.forEach { st ->
-                        Text(
-                            text = st.name.lowercase(),
-                            style = JarvisTypography.captionMono,
-                            color = if (effectiveState == st) colors.foreground else colors.secondary,
-                            modifier = Modifier.clickable { debugState = st }
-                        )
-                    }
-                    Text(
-                        text = if (pulseEnabled) "pulse:on" else "pulse:off",
-                        style = JarvisTypography.captionMono,
-                        color = colors.foreground,
-                        modifier = Modifier.clickable { pulseEnabled = !pulseEnabled }
+                    .width(7.dp)
+                    .height(6.dp)
+                    .background(
+                        if (i < filled) ZyronColors.CHROME_LIGHT else ZyronColors.CHROME_DARK
                     )
-                }
-                Slider(
-                    value = debugAudio,
-                    onValueChange = { debugAudio = it },
-                    colors = SliderDefaults.colors(
-                        thumbColor = colors.foreground,
-                        activeTrackColor = colors.foreground,
-                        inactiveTrackColor = colors.hairline
-                    )
-                )
-            }
+            )
         }
     }
 }
